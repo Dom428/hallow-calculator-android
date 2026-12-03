@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hallow Calculator's icon (as the PC's tools/make-icon.ps1 draws it): a display and a 3 x 3 keypad, the bottom right key the
+     calculator's orange - inside the adaptive icon's 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFECE8F4" android:pathData="M35,29h38a2.5,2.5 0,0 1,2.5 2.5v8a2.5,2.5 0,0 1,-2.5 2.5h-38a2.5,2.5 0,0 1,-2.5 -2.5v-8a2.5,2.5 0,0 1,2.5 -2.5z" />
+    <path android:fillColor="#FF8F88A0" android:pathData="M34.5,48h9v8.5h-9z M49.5,48h9v8.5h-9z M64.5,48h9v8.5h-9z M34.5,61h9v8.5h-9z M49.5,61h9v8.5h-9z M64.5,61h9v8.5h-9z M34.5,74h9v8.5h-9z M49.5,74h9v8.5h-9z" />
+    <path android:fillColor="#FFFF9F43" android:pathData="M64.5,74h9v8.5h-9z" />
+</vector>

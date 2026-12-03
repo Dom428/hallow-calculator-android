@@ -1,0 +1,69 @@
+# Hallow Calculator - unit table (shared by the Windows and Android apps; see docs\ENGINE.md "Units").
+# TAB separated; # = comment. Every value is an exact decimal (or a fraction num/den) - no floating point.
+#   category  length | mass | temperature | volume | speed | data | time
+#   symbol    shown in results ("3.106855961 mi")
+#   num, den  one of this unit = num / den of the category's base unit (base: m, kg, degC, L, m/s, B, s)
+#   offset    temperature only: base = (x + offset) * num / den   (so  x = base * den / num - offset)
+#   aliases   comma separated, matched case-insensitively; an alias starting with = matches its exact case only
+#             (so "Mb" = megabit while "MB" / "mb" = megabyte)
+#   name      shown in the unit lists
+#
+# category	symbol	num	den	offset	aliases	name
+length	mm	0.001	1		mm,millimeter,millimeters,millimetre,millimetres	millimetres
+length	cm	0.01	1		cm,centimeter,centimeters,centimetre,centimetres	centimetres
+length	m	1	1		m,meter,meters,metre,metres	metres
+length	km	1000	1		km,kilometer,kilometers,kilometre,kilometres	kilometres
+length	in	0.0254	1		in,inch,inches,"	inches
+length	ft	0.3048	1		ft,foot,feet,'	feet
+length	yd	0.9144	1		yd,yard,yards	yards
+length	mi	1609.344	1		mi,mile,miles	miles
+length	nmi	1852	1		nmi,nautical mile,nautical miles	nautical miles
+mass	mg	0.000001	1		mg,milligram,milligrams	milligrams
+mass	g	0.001	1		g,gram,grams	grams
+mass	kg	1	1		kg,kilo,kilos,kilogram,kilograms	kilograms
+mass	t	1000	1		t,tonne,tonnes,metric ton,metric tons	tonnes
+mass	oz	0.028349523125	1		oz,ounce,ounces	ounces
+mass	lb	0.45359237	1		lb,lbs,pound,pounds	pounds
+mass	st	6.35029318	1		st,stone,stones	stone
+temperature	°C	1	1	0	c,°c,degc,celsius	Celsius
+temperature	°F	5	9	-32	f,°f,degf,fahrenheit	Fahrenheit
+temperature	K	1	1	-273.15	k,kelvin	kelvin
+volume	mL	0.001	1		ml,milliliter,milliliters,millilitre,millilitres,cm3,cc	millilitres
+volume	cL	0.01	1		cl,centiliter,centilitre	centilitres
+volume	dL	0.1	1		dl,deciliter,decilitre	decilitres
+volume	L	1	1		l,liter,liters,litre,litres	litres
+volume	m³	1000	1		m3,m³,cubic meter,cubic meters,cubic metre,cubic metres	cubic metres
+volume	tsp	0.00492892159375	1		tsp,teaspoon,teaspoons	US teaspoons
+volume	tbsp	0.01478676478125	1		tbsp,tablespoon,tablespoons	US tablespoons
+volume	fl oz	0.0295735295625	1		floz,fl oz,fluid ounce,fluid ounces	US fluid ounces
+volume	cup	0.2365882365	1		cup,cups	US cups
+volume	pt	0.473176473	1		pt,pint,pints	US pints
+volume	qt	0.946352946	1		qt,quart,quarts	US quarts
+volume	gal	3.785411784	1		gal,gallon,gallons,us gal	US gallons
+volume	imp gal	4.54609	1		imp gal,imperial gallon,imperial gallons,uk gal	imperial gallons
+speed	m/s	1	1		m/s,mps,meters per second,metres per second	metres per second
+speed	km/h	5	18		km/h,kmh,kph,kilometers per hour,kilometres per hour	kilometres per hour
+speed	mph	0.44704	1		mph,mi/h,miles per hour	miles per hour
+speed	kn	463	900		kn,kt,knot,knots	knots
+speed	ft/s	0.3048	1		ft/s,feet per second	feet per second
+data	bit	1	8		bit,bits,=b	bits
+data	B	1	1		=B,byte,bytes	bytes
+data	kB	1000	1		kb,=kB,=KB,kilobyte,kilobytes	kilobytes (1000 B)
+data	MB	1000000	1		mb,=MB,megabyte,megabytes	megabytes (1000² B)
+data	GB	1000000000	1		gb,=GB,gigabyte,gigabytes	gigabytes (1000³ B)
+data	TB	1000000000000	1		tb,=TB,terabyte,terabytes	terabytes (1000⁴ B)
+data	PB	1000000000000000	1		pb,=PB,petabyte,petabytes	petabytes (1000⁵ B)
+data	KiB	1024	1		kib,kibibyte,kibibytes	kibibytes (1024 B)
+data	MiB	1048576	1		mib,mebibyte,mebibytes	mebibytes (1024² B)
+data	GiB	1073741824	1		gib,gibibyte,gibibytes	gibibytes (1024³ B)
+data	TiB	1099511627776	1		tib,tebibyte,tebibytes	tebibytes (1024⁴ B)
+data	kbit	125	1		kbit,=Kb,kilobit,kilobits	kilobits
+data	Mbit	125000	1		mbit,=Mb,megabit,megabits	megabits
+data	Gbit	125000000	1		gbit,=Gb,gigabit,gigabits	gigabits
+time	ms	0.001	1		ms,millisecond,milliseconds	milliseconds
+time	s	1	1		s,sec,secs,second,seconds	seconds
+time	min	60	1		min,mins,minute,minutes	minutes
+time	h	3600	1		h,hr,hrs,hour,hours	hours
+time	d	86400	1		d,day,days	days
+time	wk	604800	1		wk,week,weeks	weeks
+time	yr	31557600	1		yr,yrs,year,years	years (365.25 days)

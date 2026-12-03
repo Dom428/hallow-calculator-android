@@ -1,0 +1,9 @@
+gradlew text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.apk binary
+*.jar binary
+*.ico binary
+# the shared files are copies of the PC Hallow Calculator's - kept byte for byte (SharedFilesSyncTest compares them)
+*.tsv -text
+docs/ENGINE.md -text

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the widgets' colours, light (the Hallow light palette; the accent darkened to read on white) - dark in values-night -->
+<resources>
+    <color name="widget_bg">#F7FFFFFF</color>
+    <color name="widget_key">#FFEEEAF5</color>
+    <color name="widget_text">#1E1A26</color>
+    <color name="widget_muted">#6B6478</color>
+    <color name="widget_accent">#FF9F43</color>
+    <color name="widget_accent_text">#9A5200</color>
+    <color name="widget_on_accent">#1A0E04</color>
+</resources>

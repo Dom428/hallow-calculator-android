@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hallow Calculator</string>
+    <string name="tile_label">Calculator</string>
+    <string name="widget_calc_label">Mini calculator</string>
+    <string name="widget_calc_description">A small calculator on your home screen</string>
+    <string name="widget_sens_label">Sens favourite</string>
+    <string name="widget_sens_description">Your saved sensitivity conversion - tap to open the Gamer tools</string>
+    <string name="widget_sens_title">CS2 1 at 800 DPI</string>
+    <string name="widget_sens_result">Valorant 0.3143</string>
+    <string name="widget_sens_sub">51.95 cm/360</string>
+</resources>

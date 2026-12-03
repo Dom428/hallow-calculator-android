@@ -1,0 +1,24 @@
+# Hallow Calculator - game sensitivity table (shared by the Windows and Android apps; see docs\ENGINE.md "Gamer tools").
+# One game per line, TAB separated. Lines starting with # are comments; blank lines are ignored.
+#   id       stable key (lowercase, no spaces) - saved in settings, never shown
+#   name     shown in the app
+#   yaw      degrees the view turns per mouse count at in-game sensitivity 1 (empty = not known yet: listed, but not convertible)
+#   status   exact       = the game's own config / engine constant
+#            approximate = community-measured value that is widely used, but not published by the developer
+#            unknown     = no value we trust yet (yaw is empty) - the app offers "Custom yaw" instead
+#   scale    what the in-game number means (shown under the name)
+#   source   where the value comes from (a comment for people, never fetched)
+# The app never fetches anything for this table. Hipfire only (no ADS / scope multipliers), default FOV-independent settings.
+#
+# id	name	yaw	status	scale	source
+cs2	Counter-Strike 2	0.022	exact	sensitivity (m_yaw 0.022)	Source / Source 2 engine default m_yaw 0.022 in the game's config
+apex	Apex Legends	0.022	exact	mouse sensitivity (m_yaw 0.022)	Source-based engine; m_yaw 0.022 in settings.cfg - the same number as CS2
+valorant	Valorant	0.07	approximate	sensitivity	community-measured; the widely used CS2 -> Valorant ratio 3.18 (0.022 x 3.1818 = 0.07)
+overwatch2	Overwatch 2	0.0066	approximate	sensitivity (1-100)	community-measured; the widely used CS2 x 10/3 ratio (0.022 / 3.333 = 0.0066)
+cod	Call of Duty (MW 2019 and later, legacy sensitivity)	0.0066	approximate	mouse sensitivity, legacy / relative off	community-measured; shares Overwatch's 0.0066 in the widely used conversion
+r6siege	Rainbow Six Siege	0.00572957795	approximate	mouse sensitivity, multiplier unit 0.02 (default)	community-measured; 0.1 x 180 / pi / 1000 at the default MouseSensitivityMultiplierUnit 0.02
+quakechampions	Quake Champions	0.022	exact	sensitivity (m_yaw 0.022)	Quake-family engines use m_yaw 0.022
+tf2	Team Fortress 2 / Source games	0.022	exact	sensitivity (m_yaw 0.022)	Source engine default m_yaw 0.022
+thefinals	The Finals		unknown	sensitivity	no value we trust yet - use Custom yaw
+fortnite	Fortnite		unknown	mouse sensitivity X/Y (%)	no value we trust yet (the % settings changed in 2023) - use Custom yaw
+deltaforce	Delta Force		unknown	sensitivity	no value we trust yet - use Custom yaw

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon: the display and the keys as one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M35,29h38a2.5,2.5 0,0 1,2.5 2.5v8a2.5,2.5 0,0 1,-2.5 2.5h-38a2.5,2.5 0,0 1,-2.5 -2.5v-8a2.5,2.5 0,0 1,2.5 -2.5z M34.5,48h9v8.5h-9z M49.5,48h9v8.5h-9z M64.5,48h9v8.5h-9z M34.5,61h9v8.5h-9z M49.5,61h9v8.5h-9z M64.5,61h9v8.5h-9z M34.5,74h9v8.5h-9z M49.5,74h9v8.5h-9z M64.5,74h9v8.5h-9z" />
+</vector>
