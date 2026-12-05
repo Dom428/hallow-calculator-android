@@ -4,6 +4,8 @@
 //   | or, nor  <  xor  <  & and, nand  <  << >> >>>  <  + -  <  * / mod %  <  unary - ~ not  <  brackets
 // Division truncates toward zero ("Can't divide by zero"); >> keeps the sign, >>> doesn't; a shift count is taken modulo the word size.
 // The answer is shown in all four bases: HEX / OCT / BIN show the word's bits (no minus sign), DEC the signed value.
+// 1.1: unsigned - the same bits read as 0 .. 2^bits - 1: DEC shows that value, / and mod divide unsigned, >> fills with 0. A typed decimal
+// number has to fit: signed up to 2^63 (which wraps to the lowest value), unsigned up to 2^64 - 1 ("Number too big").
 package com.hallow.calculator.core
 
 import java.math.BigInteger
@@ -13,28 +15,30 @@ object Programmer {
     val BASES = listOf(16, 10, 8, 2)
     fun baseName(b: Int) = when (b) { 16 -> "HEX"; 10 -> "DEC"; 8 -> "OCT"; else -> "BIN" }
 
-    /** [v] wrapped to a signed word of [bits] */
-    fun wrap(v: Long, bits: Int): Long = if (bits >= 64) v else { val s = 64 - bits; (v shl s) shr s }
+    /** [v] wrapped to a signed word of [bits] (unsigned: just the word's bits) */
+    fun wrap(v: Long, bits: Int, unsigned: Boolean = false): Long = if (bits >= 64) v else if (unsigned) v and mask(bits) else { val s = 64 - bits; (v shl s) shr s }
+    private val TWO63 = java.math.BigInteger.ONE.shiftLeft(63)
     private fun mask(bits: Int) = if (bits >= 64) -1L else (1L shl bits) - 1
 
     /** the value in [base]: DEC signed; HEX and BIN in groups of 4 digits, OCT of 3 - the word's bits */
-    fun format(v: Long, base: Int, bits: Int): String {
+    fun format(v: Long, base: Int, bits: Int, unsigned: Boolean = false): String {
         val w = wrap(v, bits)
-        if (base == 10) return w.toString()
+        if (base == 10) return if (unsigned) java.lang.Long.toUnsignedString(w and mask(bits)) else w.toString()
         val s = java.lang.Long.toUnsignedString(w and mask(bits), base).uppercase()
         return s.reversed().chunked(if (base == 8) 3 else 4).joinToString(" ").reversed()
     }
 
     /** bit [i] flipped (the bit grid) */
-    fun flip(v: Long, i: Int, bits: Int): Long = wrap(v xor (1L shl i), bits)
+    fun flip(v: Long, i: Int, bits: Int, unsigned: Boolean = false): Long = wrap(v xor (1L shl i), bits, unsigned)
 
-    private class P(val src: String, val base: Int, val bits: Int) {
+    private class P(val src: String, val base: Int, val bits: Int, val unsigned: Boolean) {
         var i = 0
         fun ws() { while (i < src.length && src[i].isWhitespace()) i++ }
         fun word(): String? { ws(); var e = i; while (e < src.length && src[e].isLetter()) e++; return if (e > i) src.substring(i, e).lowercase() else null }
         fun eatWord(w: String): Boolean { if (word() == w) { i += w.length; return true }; return false }
         fun eat(s: String): Boolean { ws(); if (src.startsWith(s, i)) { i += s.length; return true }; return false }
-        fun w(v: Long) = wrap(v, bits)
+        fun w(v: Long) = wrap(v, bits, unsigned)
+        val mk = mask(bits)
 
         fun parse(): Long {
             ws(); if (i >= src.length) throw CalcError("Missing a number at the end")
@@ -58,13 +62,13 @@ object Programmer {
                 v = when {
                     eat(">>>") -> { val n = count(add()); if (n == 0) v else w((v and mask(bits)) ushr n) }
                     eat("<<") -> w(v shl count(add()))
-                    eat(">>") -> w(v shr count(add()))
+                    eat(">>") -> { val n = count(add()); if (unsigned) (if (n == 0) v else w((v and mk) ushr n)) else w(v shr n) }
                     else -> return v
                 }
             }
         }
         /** a shift count modulo the word size */
-        fun count(n: Long) = Math.floorMod(n, bits.toLong()).toInt()
+        fun count(n: Long) = if (unsigned) java.lang.Long.remainderUnsigned(n and mk, bits.toLong()).toInt() else Math.floorMod(n, bits.toLong()).toInt()
         fun add(): Long {
             var v = mul()
             while (true) v = when { eat("+") -> w(v + mul()); eat("-") || eat("−") -> w(v - mul()); else -> return v }
@@ -74,8 +78,8 @@ object Programmer {
             while (true) {
                 v = when {
                     eat("*") || eat("×") -> w(v * unary())
-                    eat("/") || eat("÷") -> { val d = unary(); if (d == 0L) throw CalcError("Can't divide by zero"); w(v / d) }
-                    eatWord("mod") || eat("%") -> { val d = unary(); if (d == 0L) throw CalcError("Can't divide by zero"); w(v % d) }
+                    eat("/") || eat("÷") -> { val d = unary(); if (d == 0L) throw CalcError("Can't divide by zero"); if (unsigned) w(java.lang.Long.divideUnsigned(v and mk, d and mk)) else w(v / d) }
+                    eatWord("mod") || eat("%") -> { val d = unary(); if (d == 0L) throw CalcError("Can't divide by zero"); if (unsigned) w(java.lang.Long.remainderUnsigned(v and mk, d and mk)) else w(v % d) }
                     else -> return v
                 }
             }
@@ -108,10 +112,11 @@ object Programmer {
             for (c in digits) if (Character.digit(c, b) < 0) throw CalcError("Unexpected '$c'")
             val big = BigInteger(digits, b)
             if (big.bitLength() > 64) throw CalcError("Number too big")
+            if (b == 10 && !unsigned && big > TWO63) throw CalcError("Number too big")   // 1.1: a decimal number has to fit the signed word
             return w(big.toLong())
         }
     }
 
     /** a line typed in [base] in a word of [bits] -> the value */
-    fun eval(src: String, base: Int = 10, bits: Int = 64): Long = P(src, base, bits).parse()
+    fun eval(src: String, base: Int = 10, bits: Int = 64, unsigned: Boolean = false): Long = P(src, base, bits, unsigned).parse()
 }

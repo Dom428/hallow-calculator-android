@@ -31,7 +31,7 @@ object Samples {
         val s = Settings(MemoryKv())
         if (history) for ((i, e) in listOf("1920*1080" to "2073600", "12% of 84" to "10.08", "3h 20m + 45m" to "4h 5m", "5 km in miles" to "3.106855961 mi", "84 + 15%" to "96.6").withIndex())
             s.addHistory(History.Entry(e.first, e.second, NOW - (10 - i) * 60_000L))
-        if (currency) { s.currency = true; s.ratesXml = RATES; s.ratesFetched = NOW - 3600_000; s.ratesTried = NOW - 3600_000 }
+        if (currency) { s.currency = true; s.ratesSource = "ecb"; s.ratesXml = RATES; s.ratesFetched = NOW - 3600_000; s.ratesTried = NOW - 3600_000 }
         return Model(s, games, { NOW }, { TODAY })
     }
 }

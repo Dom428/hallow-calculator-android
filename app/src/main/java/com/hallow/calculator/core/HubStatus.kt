@@ -26,6 +26,7 @@ object HubStatus {
     /** reads only the settings: currency on or off, and the cached rates' date */
     fun of(s: Settings, now: Long): Row {
         if (!s.currency) return Row(OK, "Ready", now)
+        if (s.ratesSource == "mine") return Row(OK, if (s.myRates() == null) "Ready - no currency rates typed yet" else "Ready - currency rates you typed", now)
         val r = s.rates() ?: return Row(OK, "Ready - currency rates not fetched yet", now)
         val d = try { LocalDate.parse(r.date) } catch (e: Exception) { null } ?: return Row(OK, "Ready", now)
         return Row(OK, "Ready - currency rates from ${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)}", s.ratesFetched ?: now)

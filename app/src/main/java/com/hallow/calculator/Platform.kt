@@ -1,5 +1,5 @@
 // Hallow Calculator for Android - the phone's side of the settings: the app's private SharedPreferences behind the small Kv interface
-// (the tests use a map), and the ECB fetch for currency rates (only when currency is on; at most once per calendar day).
+// (the tests use a map), and the ECB fetch for currency rates (only when currency is on with the ECB as the source; at most once a day).
 package com.hallow.calculator
 
 import android.content.Context
@@ -25,7 +25,7 @@ object Stores {
 object RatesFetch {
     /** fetches the ECB file when currency is on and today's fetch hasn't been tried; keeps the old rates when it fails. Call off the main thread. */
     fun ifDue(s: Settings, now: Long = System.currentTimeMillis(), force: Boolean = false): Boolean {
-        if (!s.currency || (!force && !s.ratesDue(now))) return false
+        if (!s.currency || s.ratesSource != "ecb" || (!force && !s.ratesDue(now))) return false
         s.ratesTried = now
         return try {
             val c = URL(Rates.URL).openConnection() as HttpURLConnection

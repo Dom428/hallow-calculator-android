@@ -15,11 +15,15 @@ package com.hallow.calculator.core
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-/** what a calculation needs from outside: the last result, the memory, DEG or RAD, and the currency rates (null = currency off) */
-data class Ctx(val ans: BigDecimal = BigDecimal.ZERO, val mem: BigDecimal = BigDecimal.ZERO, val degrees: Boolean = true, val rates: Rates? = null)
+/** what a calculation needs from outside: the last result, the memory, DEG or RAD, and the currency rates (null = currency off).
+ *  1.1: the kept names ([vars], lower case - "rent = 1450"), the graph's x ([x]: in a graph line x is the variable, never "times") and the
+ *  words to say when there are no rates ([noRates]: currency off, or no rates typed yet) */
+data class Ctx(val ans: BigDecimal = BigDecimal.ZERO, val mem: BigDecimal = BigDecimal.ZERO, val degrees: Boolean = true, val rates: Rates? = null,
+               val vars: Map<String, Value> = emptyMap(), val x: Value? = null, val noRates: String = Rates.OFF)
 
-/** a result: the words shown, and the number "ans" becomes (null: a resolution - ans stays as it was) */
-data class Answer(val text: String, val value: BigDecimal?, val approx: Boolean = false)
+/** a result: the words shown, and the number "ans" becomes (null: a resolution - ans stays as it was). [assign]: 1.1 - "rent = 1450" keeps
+ *  the value under that name when the line is entered (a preview never does); [kept] is the value to keep */
+data class Answer(val text: String, val value: BigDecimal?, val approx: Boolean = false, val assign: String? = null, val kept: Value? = null)
 
 object Engine {
     val FUNCS = listOf("sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "ln", "log", "log2", "sqrt", "cbrt", "abs", "exp", "floor", "ceil", "round")
@@ -34,7 +38,15 @@ object Engine {
         return p + 3 == s.length || !s[p + 3].isDigit()
     }
 
-    private fun lex(s: String): List<Tok> {
+    // the last line's tokens (a graph evaluates the same line at every pixel column)
+    private class Lexed(val src: String, val xVar: Boolean, val toks: List<Tok>)
+    @Volatile private var lexed: Lexed? = null
+    private fun lexCached(s: String, xVar: Boolean): List<Tok> {
+        lexed?.let { if (it.src == s && it.xVar == xVar) return it.toks }
+        return lex(s, xVar).also { lexed = Lexed(s, xVar, it) }
+    }
+
+    private fun lex(s: String, xVar: Boolean = false): List<Tok> {
         val l = ArrayList<Tok>(); var i = 0
         while (i < s.length) {
             val c = s[i]
@@ -65,10 +77,10 @@ object Engine {
             }
             if (c == 'π' || c == 'τ') { l += Tok(K.NAME, if (c == 'π') "pi" else "tau"); i++; continue }
             if (c.isLetter()) {
-                while (i < s.length && s[i].isLetter() && s[i] != 'π' && s[i] != 'τ') i++
+                while (i < s.length && (s[i].isLetter() || s[i] == '_') && s[i] != 'π' && s[i] != 'τ') i++
                 var w = s.substring(start, i).lowercase()
                 if (w == "log" && i < s.length && s[i] == '2' && (i + 1 >= s.length || !s[i + 1].isDigit())) { w = "log2"; i++ }
-                l += when (w) { "x" -> Tok(K.OP, "*"); "mod", "of" -> Tok(K.OP, w); else -> Tok(K.NAME, w) }
+                l += when { w == "x" && !xVar -> Tok(K.OP, "*"); w == "mod" || w == "of" -> Tok(K.OP, w); else -> Tok(K.NAME, w) }
                 continue
             }
             val op = when (c) {
@@ -186,6 +198,8 @@ object Engine {
                         "ans" -> return V(Num.exact(ctx.ans), false)
                         "mem" -> return V(Num.exact(ctx.mem), false)
                     }
+                    if (ctx.x != null && t.text == "x") return V(ctx.x, false)
+                    if (t.text !in FUNCS) ctx.vars[t.text]?.let { return V(it, false) }
                     if (t.text !in FUNCS) throw CalcError("Unknown name '${t.text}'")
                     if (peek.k != K.LP) throw CalcError("${t.text} needs brackets, like ${t.text}(${if (t.text.startsWith("a")) "1" else "30"})")
                     pos++
@@ -220,13 +234,21 @@ object Engine {
     /** a plain expression -> its value; null when the line is empty */
     fun value(input: String, ctx: Ctx = Ctx()): Value? {
         if (input.isBlank()) return null
-        return Parser(lex(input), ctx).evaluate()
+        return Parser(lexCached(input, ctx.x != null), ctx).evaluate()
     }
 
     /** a line -> its answer (null: an empty line, not an error); throws CalcError with the words to show */
     fun eval(input: String, ctx: Ctx = Ctx()): Answer? {
         val s = input.trim()
         if (s.isEmpty()) return null
+        Names.splitAssign(s)?.let { (name, rhs) ->   // 1.1: named values (docs/ENGINE.md section 9)
+            Names.check(name, ctx.vars)
+            if (rhs.isEmpty()) throw CalcError("Missing a number at the end")
+            val inner = eval(rhs, ctx) ?: throw CalcError("Missing a number at the end")
+            val v = inner.value ?: throw CalcError("Only a number can be kept in a name")
+            val kept = if (v.abs() > Num.DEC_MAX) Num.fromDouble(v.toDouble()) else Value(v, inner.approx)
+            return inner.copy(assign = name.lowercase(), kept = kept)
+        }
         Durations.eval(s)?.let { return it }
         convert(s, ctx)?.let { return it }
         resolution(s, ctx)?.let { return it }
@@ -235,7 +257,8 @@ object Engine {
     }
 
     // ---------------------------------------------------------------- unit conversion
-    private val split = Regex("""\s(?:in|to|as)\s""", RegexOption.IGNORE_CASE)
+    // 1.1: the words may overlap ("5 ft 11 in in cm" splits before "cm")
+    private val split = Regex("""\s(?:in|to|as)(?=\s)""", RegexOption.IGNORE_CASE)
 
     /** "<lhs> in|to|as <target>": the last one splits */
     fun splitTarget(s: String): Pair<String, String>? {
@@ -252,6 +275,7 @@ object Engine {
     /** "5 km in miles" -> 3.106855961 mi; null when the line isn't "<expression> <unit> in|to|as <unit>" */
     fun convert(s: String, ctx: Ctx): Answer? {
         val (lhs, target) = splitTarget(s) ?: return null
+        Compound.convert(lhs, target)?.let { return it }   // 1.1: "5 ft 11 in in cm"
         val to = Units.find(target)
         val toCur = to == null && isCurrency(target, ctx.rates)
         // the unit at the end of the left side: the longest one that leaves an expression in front of it
@@ -266,7 +290,7 @@ object Engine {
             if (!n.inDec) throw CalcError("Number too big")
             if (fromCur || toCur) {
                 if (!(fromCur && toCur)) throw CalcError("Can't convert ${from?.sym ?: suffix.uppercase()} to ${to?.sym ?: target.uppercase()} - ${from?.cat ?: "currency"} vs ${to?.cat ?: "currency"}")
-                val r = ctx.rates ?: throw CalcError(Rates.OFF)
+                val r = ctx.rates ?: throw CalcError(ctx.noRates)
                 val v = r.convert(n.n, suffix.uppercase(), target.trim().uppercase())
                 return Answer(Rates.show(v, target.trim()), v.setScale(2, RoundingMode.HALF_UP))
             }

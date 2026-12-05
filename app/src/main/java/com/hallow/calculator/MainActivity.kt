@@ -1,6 +1,6 @@
-// Hallow Calculator for Android - the one activity: the four tabs (Calculator, Convert, Gamer, Date), History and Settings. Turning the
-// phone keeps everything (configChanges) and shows the scientific keys side by side. Currency rates are fetched only when currency is on,
-// at most once a day, in the background while the app is open.
+// Hallow Calculator for Android - the one activity: the five tabs (Calculator, Convert, Gamer, Date, Graph), History and Settings. Turning the
+// phone keeps everything (configChanges) and shows the scientific keys side by side. Currency rates are fetched only when currency is on
+// and the ECB is the rates source (1.1: rates you type are the default - nothing is downloaded), at most once a day, while the app is open.
 package com.hallow.calculator
 
 import android.content.Intent
@@ -19,6 +19,7 @@ import com.hallow.calculator.ui.CalcScreen
 import com.hallow.calculator.ui.ConvertScreen
 import com.hallow.calculator.ui.DateScreen
 import com.hallow.calculator.ui.GamerScreen
+import com.hallow.calculator.ui.GraphScreen
 import com.hallow.calculator.ui.HallowTheme
 import com.hallow.calculator.ui.HistoryScreen
 import com.hallow.calculator.ui.Model
@@ -52,6 +53,7 @@ class MainActivity : ComponentActivity() {
                                 "convert" -> ConvertScreen(m) { m.page = "settings" }
                                 "gamer" -> GamerScreen(m) { SensFavWidget.refresh(this@MainActivity); m.toast = "Saved for the widget" }
                                 "date" -> DateScreen(m)
+                                "graph" -> GraphScreen(m)
                                 else -> CalcScreen(m, landscape)
                             }
                         }
@@ -70,13 +72,13 @@ class MainActivity : ComponentActivity() {
 
     private fun setCurrency(on: Boolean) {
         val s = model.s
-        if (on) { s.currency = true; refreshRates(true) } else s.currencyOff()
+        if (on) { s.currency = true; if (s.ratesSource == "ecb") refreshRates(true) } else s.currencyOff()
         model.tick++
     }
 
     private fun refreshRates(force: Boolean) {
         val s = model.s
-        if (!s.currency) return
+        if (!s.currency || s.ratesSource != "ecb") return
         thread(name = "rates") {
             val changed = RatesFetch.ifDue(s, force = force)
             runOnUiThread { model.tick++; if (force) model.toast = if (changed) "Rates updated" else (s.ratesError ?: "Rates are up to date") }

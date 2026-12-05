@@ -33,7 +33,7 @@ object MiniCalc {
     fun press(ctx: Context, key: String) {
         val s = Stores.settings(ctx)
         val done = s.widgetResult.isNotEmpty() && s.widgetLine.endsWith("=")
-        val c = Ctx(ans = s.ans, mem = s.mem, degrees = s.degrees)
+        val c = Ctx(ans = s.ans, mem = s.mem, degrees = s.degrees, vars = s.names)
         if (key == "=") {
             val line = s.widgetLine.removeSuffix("=")
             if (line.isEmpty()) return

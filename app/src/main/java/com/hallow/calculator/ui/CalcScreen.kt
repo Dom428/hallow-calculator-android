@@ -148,19 +148,20 @@ fun Display(m: Model, compact: Boolean, tap: () -> Unit) {
         val lineText = m.line.ifEmpty { if (m.typing) "" else "0" }
         if (m.typing) {
             BasicTextField(m.line, { m.typed(it) }, singleLine = true, cursorBrush = SolidColor(P.accent),
+                visualTransformation = if (m.groupDigits) GroupDigits else androidx.compose.ui.text.input.VisualTransformation.None,
                 textStyle = TextStyle(color = P.text, fontSize = 26.sp, textAlign = TextAlign.End),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done, autoCorrectEnabled = false),
                 keyboardActions = KeyboardActions(onDone = { m.equals() }),
                 modifier = Modifier.fillMaxWidth().padding(start = 8.dp).focusRequester(focus),
                 decorationBox = { inner -> Box(contentAlignment = Alignment.CenterEnd) { if (m.line.isEmpty()) Text("12% of 84, 5 km in miles, 3h 20m + 45m", color = P.muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
-        } else Text(lineText, color = if (m.result != null) P.muted else P.text, fontSize = autoSize(lineText, lineSize).sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        } else Text(m.shown(lineText), color = if (m.result != null) P.muted else P.text, fontSize = autoSize(m.shown(lineText), lineSize).sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().padding(start = 8.dp))
         val answer = m.result
         when {
             m.error != null -> Text(m.error!!, color = P.bad, fontSize = 15.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp), maxLines = 2)
-            answer != null -> Text(answer, color = P.text, fontSize = autoSize(answer, if (compact) 30 else 44).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, maxLines = 1,
+            answer != null -> Text(m.shown(answer), color = P.text, fontSize = autoSize(m.shown(answer), if (compact) 30 else 44).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, maxLines = 1,
                 modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp).combinedClickable(onClick = {}, onLongClick = { clip.setText(AnnotatedString(answer)); m.toast = "Copied" }))
-            else -> Text(m.preview, color = P.muted, fontSize = 20.sp, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp).padding(start = 8.dp, top = 2.dp))
+            else -> Text(m.shown(m.preview), color = P.muted, fontSize = 20.sp, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp).padding(start = 8.dp, top = 2.dp))
         }
     }
 }
@@ -218,7 +219,17 @@ fun Programmer(m: Model, press: (String) -> Unit, tap: () -> Unit) {
     val showBits = if (roomy) !m.bitsHidden else m.bitsShown
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P.panel).padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Text(m.progLine.ifEmpty { "0" }, color = P.text, fontSize = autoSize(m.progLine, if (roomy) 30 else 24).sp, textAlign = TextAlign.End, maxLines = 2, modifier = Modifier.fillMaxWidth())
+            // 1.1: signed or unsigned - the same bits, read the other way
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                for ((label, u) in listOf("Signed" to false, "Unsigned" to true)) {
+                    val on = m.progUnsigned == u
+                    Text(label, color = if (on) P.text else P.muted, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) P.panelHi else Color.Transparent)
+                            .clickable(onClickLabel = if (u) "Read the bits unsigned" else "Read the bits signed") { tap(); m.setUnsigned(u) }.padding(horizontal = 10.dp, vertical = 4.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(m.progLine.ifEmpty { "0" }, color = P.text, fontSize = autoSize(m.progLine, if (roomy) 30 else 24).sp, textAlign = TextAlign.End, maxLines = 2, modifier = Modifier.weight(1f))
+            }
             if (m.progError != null) Text(m.progError!!, color = P.bad, fontSize = 14.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
             for (b in Programmer.BASES) {
@@ -226,7 +237,7 @@ fun Programmer(m: Model, press: (String) -> Unit, tap: () -> Unit) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) P.accent.copy(alpha = 0.14f) else Color.Transparent).clickable { tap(); m.setBase(b) }.padding(horizontal = 8.dp, vertical = if (roomy) 3.dp else 1.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(Programmer.baseName(b), color = if (on) P.accentText else P.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(40.dp))
-                    Text(if (v == null) "" else Programmer.format(v, b, m.progBits), color = if (on) P.text else P.soft, fontSize = if (b == 2) 11.sp else 14.sp, fontFamily = FontFamily.Monospace,
+                    Text(if (v == null) "" else Programmer.format(v, b, m.progBits, m.progUnsigned), color = if (on) P.text else P.soft, fontSize = if (b == 2) 11.sp else 14.sp, fontFamily = FontFamily.Monospace,
                         textAlign = TextAlign.End, modifier = Modifier.weight(1f), maxLines = if (b == 2) 2 else 1, overflow = TextOverflow.Ellipsis)
                 }
             }

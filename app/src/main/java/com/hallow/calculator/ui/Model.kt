@@ -8,9 +8,12 @@ import androidx.compose.runtime.setValue
 import com.hallow.calculator.core.CalcError
 import com.hallow.calculator.core.Ctx
 import com.hallow.calculator.core.Dates
+import com.hallow.calculator.core.Dates11
+import com.hallow.calculator.core.Plot
 import com.hallow.calculator.core.Engine
 import com.hallow.calculator.core.Game
 import com.hallow.calculator.core.Gamer
+import com.hallow.calculator.core.Grouping
 import com.hallow.calculator.core.History
 import com.hallow.calculator.core.Keypad
 import com.hallow.calculator.core.Num
@@ -41,7 +44,16 @@ class Model(val s: Settings, val games: List<Game>, val now: () -> Long = { Syst
     var history by mutableStateOf(s.history())
     var undo by mutableStateOf<List<History.Entry>?>(null)   // what Clear just took, until the next change
 
-    fun ctx() = Ctx(ans = s.ans, mem = mem, degrees = degrees, rates = s.rates())
+    // 1.1: the kept names ("rent = 1450"), digit grouping in the box, the history's search
+    var vars by mutableStateOf(s.names)
+    var groupDigits by mutableStateOf(s.groupDigits)
+    var historyQuery by mutableStateOf("")
+
+    fun ctx() = Ctx(ans = s.ans, mem = mem, degrees = degrees, rates = s.rates(), vars = vars,
+        noRates = if (s.currency && s.ratesSource == "mine") Rates.NONE_TYPED else Rates.OFF)
+
+    /** the line as the box shows it (digits grouped when that's on) */
+    fun shown(text: String) = if (groupDigits) Grouping.line(text) else text
 
     /** the answer under the line while typing (nothing for a plain number or an error) */
     val preview: String
@@ -81,12 +93,14 @@ class Model(val s: Settings, val games: List<Game>, val now: () -> Long = { Syst
     private fun current(): BigDecimal? = try { if (line.isBlank()) s.ans else Engine.eval(line, ctx())?.value ?: s.ans } catch (e: CalcError) { error = e.message; null }
 
     fun equals() {
+        error = null
         if (line.isBlank()) return
         try {
             val a = Engine.eval(line, ctx()) ?: return
             result = a.text; done = true
             a.value?.let { s.ans = it }
-            s.addHistory(History.Entry(line.trim(), a.text, now())); history = s.history(); undo = null
+            if (a.assign != null && a.kept != null) { vars = vars + (a.assign to a.kept); s.names = vars }
+            s.addHistory(History.Entry(Grouping.plain(line.trim()), a.text, now())); history = s.history(); undo = null
         } catch (e: CalcError) { error = e.message; result = null }
     }
 
@@ -94,13 +108,23 @@ class Model(val s: Settings, val games: List<Game>, val now: () -> Long = { Syst
     fun typed(t: String) { line = t; done = false; result = null; error = null }
 
     fun pick(e: History.Entry) { line = e.expr; done = false; result = null; error = null; page = null; tab = "calc"; if (mode == "programmer") chooseMode("basic").also { line = e.expr } }
-    fun clearHistory() { undo = history; s.clearHistory(); history = emptyList() }
-    fun undoClear() { val u = undo ?: return; for (e in u.reversed()) s.addHistory(e); history = s.history(); undo = null }
+    /** clearing keeps the pinned lines */
+    fun clearHistory() { undo = history.filter { !it.pinned }; s.clearHistory(); history = s.history() }
+    fun undoClear() { val u = undo ?: return; s.setHistory((history + u).sortedByDescending { it.at }); history = s.history(); undo = null }
+    /** pinned lines are listed first and stay when the history is cleared (at most 50) */
+    fun togglePin(e: History.Entry) {
+        val pin = !e.pinned
+        if (pin && history.count { it.pinned } >= History.MAX_PINS) { toast = "You can pin up to ${History.MAX_PINS} lines - unpin one first"; return }
+        s.setHistory(history.map { if (it == e) it.copy(pinned = pin, pinnedAt = if (pin) now() else 0L) else it }); history = s.history(); undo = null
+    }
+    fun forgetName(n: String) { vars = vars - n; s.names = vars }
+    fun setGrouping(on: Boolean) { groupDigits = on; s.groupDigits = on; tick++ }
 
     // ---------------------------------------------------------------- programmer
     var progLine by mutableStateOf("")
     var progBase by mutableStateOf(s.progBase)
     var progBits by mutableStateOf(s.progBits)
+    var progUnsigned by mutableStateOf(s.progUnsigned)
     var progValue by mutableStateOf<Long?>(null)
     var progError by mutableStateOf<String?>(null)
     var bitsHidden by mutableStateOf(false)            // a roomy screen shows the bits until hidden
@@ -108,7 +132,7 @@ class Model(val s: Settings, val games: List<Game>, val now: () -> Long = { Syst
 
     /** the line's value now (or the last "=") */
     val progNow: Long?
-        get() = if (progLine.isBlank()) progValue else try { Programmer.eval(progLine, progBase, progBits) } catch (e: Exception) { progValue }
+        get() = if (progLine.isBlank()) progValue else try { Programmer.eval(progLine, progBase, progBits, progUnsigned) } catch (e: Exception) { progValue }
 
     fun progKey(k: String) {
         progError = null
@@ -116,10 +140,10 @@ class Model(val s: Settings, val games: List<Game>, val now: () -> Long = { Syst
             "=" -> {
                 if (progLine.isBlank()) return
                 try {
-                    val v = Programmer.eval(progLine, progBase, progBits); progValue = v
-                    val text = "${Programmer.format(v, progBase, progBits)} ${Programmer.baseName(progBase)}"
+                    val v = Programmer.eval(progLine, progBase, progBits, progUnsigned); progValue = v
+                    val text = "${Programmer.format(v, progBase, progBits, progUnsigned)} ${Programmer.baseName(progBase)}"
                     s.addHistory(History.Entry(progLine.trim(), text, now())); history = s.history()
-                    progLine = Programmer.format(v, progBase, progBits).replace(" ", "")
+                    progLine = Programmer.format(v, progBase, progBits, progUnsigned).replace(" ", "")
                 } catch (e: CalcError) { progError = e.message }
             }
             "AC" -> { progLine = ""; progValue = null }
@@ -134,16 +158,22 @@ class Model(val s: Settings, val games: List<Game>, val now: () -> Long = { Syst
     fun setBase(b: Int) {
         val v = progNow
         progBase = b; s.progBase = b
-        if (v != null) progLine = Programmer.format(v, b, progBits).replace(" ", "")
+        if (v != null) progLine = Programmer.format(v, b, progBits, progUnsigned).replace(" ", "")
+    }
+    /** signed / unsigned: the same bits, read the other way */
+    fun setUnsigned(u: Boolean) {
+        val v = progNow
+        progUnsigned = u; s.progUnsigned = u
+        if (v != null) { val w = Programmer.wrap(v, progBits, u); progValue = w; progLine = Programmer.format(w, progBase, progBits, u).replace(" ", "") }
     }
     fun setBits(b: Int) {
         val v = progNow
         progBits = b; s.progBits = b
-        if (v != null) { val w = Programmer.wrap(v, b); progValue = w; progLine = Programmer.format(w, progBase, b).replace(" ", "") }
+        if (v != null) { val w = Programmer.wrap(v, b, progUnsigned); progValue = w; progLine = Programmer.format(w, progBase, b, progUnsigned).replace(" ", "") }
     }
     fun flip(bit: Int) {
-        val v = Programmer.flip(progNow ?: 0L, bit, progBits)
-        progValue = v; progLine = Programmer.format(v, progBase, progBits).replace(" ", "")
+        val v = Programmer.flip(progNow ?: 0L, bit, progBits, progUnsigned)
+        progValue = v; progLine = Programmer.format(v, progBase, progBits, progUnsigned).replace(" ", "")
     }
 
     // ---------------------------------------------------------------- unit converter
@@ -201,16 +231,72 @@ class Model(val s: Settings, val games: List<Game>, val now: () -> Long = { Syst
     var addDate by mutableStateOf(""); var addMinus by mutableStateOf(false)
     var addYears by mutableStateOf(""); var addMonths by mutableStateOf("1"); var addWeeks by mutableStateOf(""); var addDays by mutableStateOf("")
 
+    // 1.1: workdays and age
+    var wdDate by mutableStateOf(""); var wdCount by mutableStateOf("10"); var wdMinus by mutableStateOf(false)
+    var ageBirth by mutableStateOf(""); var ageOn by mutableStateOf("")
+    fun workdays(): Result<LocalDate> = runCatching {
+        val n = wdCount.trim().toLongOrNull() ?: throw CalcError("Workdays has to be a whole number from 0 to ${Dates11.MAX_WORKDAYS}")
+        Dates11.addWorkdays(Dates.parse(wdDate.ifBlank { today().toString() }), wdMinus, n)
+    }
+    fun age(): Result<Dates11.Age> = runCatching {
+        if (ageBirth.isBlank()) throw CalcError("Type a birth date, like 1990-05-15")
+        Dates11.age(Dates.parse(ageBirth), Dates.parse(ageOn.ifBlank { today().toString() }))
+    }
+
     fun between(): Result<Dates.Between> = runCatching { Dates.between(Dates.parse(dateA.ifBlank { today().toString() }), Dates.parse(dateB.ifBlank { today().toString() })) }
     fun added(): Result<LocalDate> = runCatching {
         fun n(x: String) = if (x.isBlank()) 0L else x.trim().toLongOrNull() ?: throw CalcError("Whole numbers only")
         Dates.add(Dates.parse(addDate.ifBlank { today().toString() }), n(addYears), n(addMonths), n(addWeeks), n(addDays), addMinus)
     }
 
+    // ---------------------------------------------------------------- graph (1.1)
+    var graphLines by mutableStateOf(s.graphLines)
+    var graphLo by mutableStateOf(-10.0); var graphHi by mutableStateOf(10.0); var graphYMid by mutableStateOf(0.0)
+    var graphTap by mutableStateOf(s.graphTap)
+    var graphFound by mutableStateOf<Plot.Found?>(null)
+    /** the lines to draw (cleaned, blank ones left out) */
+    fun graphExprs(): List<String> = graphLines.map { Plot.clean(it) }.filter { it.isNotBlank() }
+    fun setGraphLine(i: Int, text: String) { graphLines = graphLines.toMutableList().also { it[i] = text }; s.graphLines = graphLines; graphFound = null }
+    fun addGraphLine() { if (graphLines.size < Plot.MAX_LINES) { graphLines = graphLines + ""; s.graphLines = graphLines } }
+    fun removeGraphLine(i: Int) { graphLines = graphLines.toMutableList().also { it.removeAt(i) }; s.graphLines = graphLines; graphFound = null }
+    fun setGraphTapMode(t: String) { graphTap = t; s.graphTap = t; graphFound = null }
+    fun graphReset() { graphLo = -10.0; graphHi = 10.0; graphYMid = 0.0; graphFound = null }
+    /** zoom by [k] (< 1 in) around x [cx] */
+    fun graphZoom(k: Double, cx: Double = (graphLo + graphHi) / 2, cy: Double = graphYMid) {
+        val span = (graphHi - graphLo) * k
+        if (span < 1e-9 || span > 1e9) return
+        graphLo = cx - (cx - graphLo) * k; graphHi = graphLo + span; graphYMid = cy + (graphYMid - cy) * k
+    }
+    fun graphPan(dx: Double, dy: Double) { graphLo += dx; graphHi += dx; graphYMid += dy }
+    /** a tap at x0 (and y0, to pick the line): the root of the nearest line, or the nearest crossing */
+    fun graphFind(x0: Double, y0: Double) {
+        val c = ctx(); val lines = graphExprs()
+        graphFound = if (graphTap == "crossings") Plot.crossing(c, lines, graphLo, graphHi, x0)
+            else Plot.root(c, Plot.nearestLine(c, lines, x0, y0) ?: "", graphLo, graphHi, x0)
+    }
+
     // ---------------------------------------------------------------- settings
+    // 1.1: rates you type (nothing is downloaded)
+    var myBase by mutableStateOf(s.myRatesBase)
+    var myText by mutableStateOf(s.myRatesText)
+    var myError by mutableStateOf<String?>(null)
+    /** null when saved, else what's wrong (the old rates stay) */
+    fun saveMyRates(): String? {
+        val (r, err) = Rates.parseTyped(myBase, myText, today().toString())
+        myError = err
+        if (r == null) return err
+        s.myRatesBase = r.base; s.myRatesText = myText; s.myRatesSaved = today().toString(); myBase = r.base
+        if (convCat == Rates.CAT && s.ratesSource == "mine" && (!r.has(convFrom) || !r.has(convTo))) { convFrom = r.base; convTo = r.codes.first { it != r.base } }
+        toast = "Saved ${r.perEuro.size - 1} rate${if (r.perEuro.size == 2) "" else "s"} (1 ${r.base}). Nothing was downloaded."
+        tick++
+        return null
+    }
+    fun setRatesSource(src: String) { s.ratesSource = src; tick++ }
+
     fun ratesLine(): String? {
         if (!s.currency) return null
         val r = s.rates()
+        if (s.ratesSource == "mine") return if (r == null) "No rates yet - type them in Convert > Currency" else "Your rates (1 ${r.base}), saved ${r.date}"
         val base = if (r == null) "No rates yet" else "Rates from the ECB, ${r.date}"
         return s.ratesError?.let { "$base - $it" } ?: base
     }

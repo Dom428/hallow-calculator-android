@@ -1,4 +1,14 @@
-HALLOW CALCULATOR FOR ANDROID 1.0 - a calculator that works the same as Hallow Calculator on your PC
+HALLOW CALCULATOR FOR ANDROID 1.1 - a calculator that works the same as Hallow Calculator on your PC
+
+NEW IN 1.1
+- HISTORY: search it, pin lines to the top (pins stay when you clear), tap a line to use it again.
+- NAMED VALUES: rent = 1450, then rent * 12. Listed on the History page.
+- GRAPH tab: up to four lines y = f(x); drag, pinch or + / - to zoom; tap to find a root or where two lines cross.
+- PROGRAMMER: signed or unsigned at 8, 16, 32 and 64 bits.
+- DATE: workdays (a date plus or minus N weekdays) and age.
+- COMPOUND UNITS: 5 ft 11 in in cm. Digit grouping in the box (1,234,567) - turn it on in Settings.
+- CURRENCY WITHOUT A DOWNLOAD: type your own rates (USD 1.08 ...) in Convert > Currency; they stay on the phone. The ECB download is
+  still a choice in Settings.
 
 NEW IN 1.0
 - A real calculator: precedence, brackets, percent (84 + 15% = 96.6, 12% of 84 = 10.08), exact decimal maths (0.1 + 0.2 = 0.3), memory
@@ -15,11 +25,11 @@ NEEDS
 - Android 9 or newer
 
 HOW TO INSTALL
-Install it from Hallow Hub on the phone (Hallow Remote on your PC publishes it in Hub's app catalog), or copy HallowCalculator-1.0.apk
+Install it from Hallow Hub on the phone (Hallow Remote on your PC publishes it in Hub's app catalog), or copy HallowCalculator-1.1.apk
 onto the phone and open it.
 
 PRIVACY
 No account, no ads, no analytics, no Google services. Your history and memory stay on the phone (and out of Android backups). The only
-network use is the ECB's public rates file, and only after you turn currency on. Hallow Hub's status line never shows a calculation.
+network use is the ECB's public rates file, and only if you turn currency on and pick the ECB (rates you type never go online). Hallow Hub's status line never shows a calculation.
 
 Icons: Font Awesome Free 7.3.1 by Fonticons, Inc. (CC BY 4.0).

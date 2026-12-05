@@ -8,8 +8,9 @@ package com.hallow.calculator.core
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-class Rates(val date: String, perEuro: Map<String, BigDecimal>) {
-    val perEuro: Map<String, BigDecimal> = LinkedHashMap(perEuro).apply { this["EUR"] = BigDecimal.ONE }
+/** [base]: 1.1 - rates you type have their own base (1 base = rate CODE); the ECB's is EUR. [perEuro] is "per base" then. */
+class Rates(val date: String, perEuro: Map<String, BigDecimal>, val base: String = "EUR") {
+    val perEuro: Map<String, BigDecimal> = LinkedHashMap(perEuro).apply { this[base] = BigDecimal.ONE }
     val codes: List<String> get() = perEuro.keys.sorted()
     fun has(code: String) = perEuro.containsKey(code)
 
@@ -33,6 +34,28 @@ class Rates(val date: String, perEuro: Map<String, BigDecimal>) {
             "CNY", "HKD", "IDR", "ILS", "INR", "KRW", "MXN", "MYR", "NZD", "PHP", "SGD", "THB", "ZAR")
         fun isCode(s: String) = s.trim().uppercase() in CODES
         const val OFF = "Currency is off - turn it on in Settings"
+        const val NONE_TYPED = "No exchange rates yet - type them in Convert > Currency"
+        private val rateLine = Regex("""^\s*([A-Za-z]{3})\s*(?:=|:|\t|\s)\s*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*$""")
+        private val code3 = Regex("^[A-Z]{3}$")
+
+        /** 1.1: rates you type (docs/ENGINE.md section 7) - "USD 1.08", "USD = 1.08", "USD: 1.08" or "USD<TAB>1.08" a line, 1 [baseCode] =
+         *  rate CODE; empty lines and # lines skipped. -> the rates, or null and what's wrong (the old rates stay). Nothing is downloaded. */
+        fun parseTyped(baseCode: String, text: String, saved: String): Pair<Rates?, String?> {
+            val b = baseCode.trim().uppercase()
+            if (!code3.matches(b)) return null to "The base has to be a 3-letter code, like EUR"
+            val m = LinkedHashMap<String, BigDecimal>()
+            for ((i, raw) in text.replace("\r", "").split('\n').withIndex()) {
+                val l = raw.trim()
+                if (l.isEmpty() || l.startsWith("#")) continue
+                val r = rateLine.matchEntire(l)
+                val v = r?.groupValues?.get(2)?.let { if (it.startsWith(".")) "0$it" else it }?.toBigDecimalOrNull()
+                if (r == null || v == null || v.signum() <= 0) return null to "Line ${i + 1} isn't a rate - type it like USD 1.08"
+                m[r.groupValues[1].uppercase()] = v
+            }
+            m[b] = BigDecimal.ONE
+            if (m.size < 2) return null to "Type at least one rate, like USD 1.08"
+            return Rates(saved, m, b) to null
+        }
         /** "92.59 EUR": 2 decimals, half away from zero, and the code */
         fun show(v: BigDecimal, code: String) = v.setScale(2, RoundingMode.HALF_UP).toPlainString().let { if (it == "-0.00") "0.00" else it } + " " + code.trim().uppercase()
 

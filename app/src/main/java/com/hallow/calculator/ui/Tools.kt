@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hallow.calculator.core.Dates
 import com.hallow.calculator.core.Gamer
+import com.hallow.calculator.core.Num
 import com.hallow.calculator.core.Rates
 import com.hallow.calculator.core.Units
 import java.math.BigDecimal
@@ -80,9 +81,11 @@ fun ConvertScreen(m: Model, onSettings: () -> Unit) = Page {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         for (c in cats) Pill(Units.catLabel(c), m.convCat == c) { m.setCat(c) }
     }
+    val mine = m.convCat == Rates.CAT && m.s.currency && m.s.ratesSource == "mine"
     if (m.convCat == Rates.CAT && m.rates() == null) {
-        Off(if (m.s.currency) "No rates yet - they're fetched from the European Central Bank once a day while the app is open." else Rates.OFF, "coins")
+        Off(if (!m.s.currency) Rates.OFF else if (mine) "No rates yet - type them below. Nothing is downloaded." else "No rates yet - they're fetched from the European Central Bank once a day while the app is open.", "coins")
         if (!m.s.currency) Ghost("Open Settings", onSettings, icon = "gear")
+        if (mine) MyRatesCard(m)
         return@Page
     }
     val units = m.units(m.convCat)
@@ -101,6 +104,23 @@ fun ConvertScreen(m: Model, onSettings: () -> Unit) = Page {
     }
     Section("Every unit", top = 4)
     Card { for (u in units) Out(u.name, m.converted(u)) }
+    if (mine) MyRatesCard(m)
+}
+
+/** 1.1: rates you type - a base and one "USD 1.08" a line, kept on the phone; nothing is downloaded */
+@Composable
+fun MyRatesCard(m: Model) {
+    Section("Rates you type", top = 4, icon = "coins")
+    Card {
+        MutedText("One rate a line: a 3-letter code and how many of it one ${m.myBase.trim().uppercase().ifEmpty { "EUR" }} buys, like USD 1.08. Nothing is downloaded - they stay on this phone until you change them.", size = 13)
+        Spacer(Modifier.padding(4.dp))
+        NumField(m.myBase, { m.myBase = it }, "1 of (base)", Modifier.width(140.dp), text = true)
+        Spacer(Modifier.padding(3.dp))
+        Field(m.myText, { m.myText = it }, "Rates (one a line, like USD 1.08)", oneLine = false, minLines = 4)
+        m.myError?.let { MutedText(it, color = P.bad, modifier = Modifier.padding(top = 4.dp)) }
+        Spacer(Modifier.padding(3.dp))
+        AccentButton("Save rates", { m.saveMyRates() }, icon = "check")
+    }
 }
 
 // ---------------------------------------------------------------- gamer
@@ -190,9 +210,40 @@ fun GamerScreen(m: Model, onSaved: () -> Unit) = Page {
 // ---------------------------------------------------------------- dates
 @Composable
 fun DateScreen(m: Model) = Page {
-    Row { Pill("Between two dates", m.dateMode == "between") { m.dateMode = "between" }; Pill("Add or subtract", m.dateMode == "add") { m.dateMode = "add" } }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        Pill("Between two dates", m.dateMode == "between") { m.dateMode = "between" }; Pill("Add or subtract", m.dateMode == "add") { m.dateMode = "add" }
+        Pill("Workdays", m.dateMode == "workdays") { m.dateMode = "workdays" }; Pill("Age", m.dateMode == "age") { m.dateMode = "age" }
+    }
     val today = m.today().toString()
-    if (m.dateMode == "between") {
+    if (m.dateMode == "workdays") {
+        Card {
+            Row(verticalAlignment = Alignment.CenterVertically) { NumField(m.wdDate, { m.wdDate = it }, "Date (YYYY-MM-DD)", Modifier.weight(1f), text = true); Ghost("Today", { m.wdDate = today }) }
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Pill("Add", !m.wdMinus, icon = "plus") { m.wdMinus = false }; Pill("Subtract", m.wdMinus, icon = "minus") { m.wdMinus = true }
+                Spacer(Modifier.width(8.dp)); NumField(m.wdCount, { m.wdCount = it }, "Workdays", Modifier.weight(1f))
+            }
+            if (m.wdDate.isBlank()) MutedText("An empty date means today ($today)", size = 11)
+        }
+        m.workdays().onSuccess { d ->
+            Card { Text(d.toString(), color = P.text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold); MutedText(Dates.weekday(d), size = 14)
+                MutedText("Monday to Friday, one day at a time (from a weekend, + 1 is the next Monday). Public holidays aren't counted out - they differ by country.", size = 11) }
+        }.onFailure { Off(it.message ?: "", "circle-info") }
+    } else if (m.dateMode == "age") {
+        Card {
+            NumField(m.ageBirth, { m.ageBirth = it }, "Born (YYYY-MM-DD)", text = true)
+            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { NumField(m.ageOn, { m.ageOn = it }, "On (YYYY-MM-DD)", Modifier.weight(1f), text = true); Ghost("Today", { m.ageOn = today }) }
+            if (m.ageOn.isBlank()) MutedText("An empty date means today ($today)", size = 11, modifier = Modifier.padding(top = 4.dp))
+        }
+        m.age().onSuccess { a ->
+            Card {
+                Text(if (a.diff.totalDays == 0L) "0 days" else a.diff.words(), color = P.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.padding(3.dp))
+                if (a.birthdayToday) Out("Birthday", "Today", accent = true)
+                else a.next?.let { n -> Out("Next birthday", "$n (${Dates.weekday(n).take(3)})"); Out("Days until then", Dates.plural(a.daysToNext, "day")) }
+                Out("Days so far", Num.group(a.diff.totalDays.toString()))
+            }
+        }.onFailure { Off(it.message ?: "", "circle-info") }
+    } else if (m.dateMode == "between") {
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) { NumField(m.dateA, { m.dateA = it }, "From (YYYY-MM-DD)", Modifier.weight(1f), text = true); Ghost("Today", { m.dateA = today }) }
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { NumField(m.dateB, { m.dateB = it }, "To (YYYY-MM-DD)", Modifier.weight(1f), text = true); Ghost("Today", { m.dateB = today }) }

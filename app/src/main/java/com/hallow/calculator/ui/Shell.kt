@@ -1,5 +1,5 @@
 // Hallow Calculator for Android - the frame around every screen: the name at the top with History and Settings, the screen, a toast,
-// and the bottom navigation (Calculator, Convert, Gamer, Date). Every screen is a plain composable over the Model, so the screenshot
+// and the bottom navigation (Calculator, Convert, Gamer, Date, Graph). Every screen is a plain composable over the Model, so the screenshot
 // tests draw them with made-up data.
 package com.hallow.calculator.ui
 
@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 val NAV = listOf(Triple("calc", "Calculator", "calculator"), Triple("convert", "Convert", "right-left"), Triple("gamer", "Gamer", "gamepad"),
-    Triple("date", "Date", "calendar-days"))
+    Triple("date", "Date", "calendar-days"), Triple("graph", "Graph", "chart-line"))
 
 @Composable fun Root(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(P.bg)) { content() }
 
@@ -68,7 +68,7 @@ fun Shell(tab: String, onTab: (String) -> Unit, onHistory: () -> Unit, onSetting
             for ((id, label, icon) in NAV) {
                 val on = id == tab
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = label) { onTab(id) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) P.accent.copy(alpha = 0.16f) else P.panel).padding(horizontal = 14.dp, vertical = 5.dp)) { FaIcon(icon, if (on) P.accentText else P.muted, 18.dp) }
+                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) P.accent.copy(alpha = 0.16f) else P.panel).padding(horizontal = 12.dp, vertical = 5.dp)) { FaIcon(icon, if (on) P.accentText else P.muted, 18.dp) }
                     Spacer(Modifier.height(3.dp))
                     Text(label, color = if (on) P.text else P.muted, fontSize = labelSize, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

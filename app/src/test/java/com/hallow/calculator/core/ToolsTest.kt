@@ -96,7 +96,7 @@ class RatesTest {
     @Test fun settingsKeepRatesAndFetchOncePerDay() {
         val s = Settings(MemoryKv())
         assertFalse(s.currency); assertNull(s.rates()); assertFalse(s.ratesDue(0))
-        s.currency = true; assertTrue(s.ratesDue(0))
+        s.currency = true; assertFalse("rates you type never fetch", s.ratesDue(0)); s.ratesSource = "ecb"; assertTrue(s.ratesDue(0))
         val noon = LocalDate.of(2026, 12, 2).atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
         s.ratesTried = noon; s.ratesXml = xml
         assertFalse(s.ratesDue(noon + 3600_000, ZoneOffset.UTC)); assertTrue(s.ratesDue(noon + 13 * 3600_000L, ZoneOffset.UTC))
@@ -144,7 +144,7 @@ class HubStatusTest {
         val s = Settings(MemoryKv())
         s.addHistory(History.Entry("1234*5678", "7006652", now))
         assertEquals("ok: Ready", HubStatus.of(s, now).toString())
-        s.currency = true; assertEquals("ok: Ready - currency rates not fetched yet", HubStatus.of(s, now).toString())
+        s.currency = true; s.ratesSource = "ecb"; assertEquals("ok: Ready - currency rates not fetched yet", HubStatus.of(s, now).toString())
         s.ratesXml = "<Cube time='2026-12-02'><Cube currency='USD' rate='1.08'/></Cube>"; s.ratesFetched = now - 5
         assertEquals("ok: Ready - currency rates from 2 Dec", HubStatus.of(s, now).toString()); assertEquals(now - 5, HubStatus.of(s, now).updatedAt)
         for (l in listOf(HubStatus.of(s, now).line, HubStatus.of(Settings(MemoryKv()), now).line)) {
