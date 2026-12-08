@@ -114,6 +114,7 @@ fun SettingsScreen(m: Model, version: String, onCurrency: (Boolean) -> Unit, onR
         m.ratesLine()?.let { MutedText(it, modifier = Modifier.padding(start = 50.dp, bottom = 4.dp, top = 2.dp)) }
         if (m.s.currency && m.s.ratesSource == "ecb") Ghost("Update the rates now", onRefresh, icon = "rotate", modifier = Modifier.padding(start = 38.dp))
     }
+    UpdateSettings()   // 1.2
     Section("About")
     Card {
         ListRow("calculator", "Hallow Calculator $version", "The same calculation rules as Hallow Calculator on your PC")

@@ -5,6 +5,18 @@ modes, natural-ish input ("12% of 84", "3h 20m + 45m", "5 km in miles"), a unit 
 gamer tools (sensitivity by game, DPI and cm/360; FPS and frame time; aspect ratio and render scale; stream bitrate), a Quick Settings tile,
 a mini calculator widget, a sens favourite widget and a Hallow Hub status provider.
 
+## What's new in 1.2
+- **Tells you when an update is ready** (with **Hallow Hub for Android 1.3**): when your PC has a newer Hallow Calculator, a calm sheet at
+  the bottom of the calculator says "Hallow Calculator 1.3 is ready", with the notes, **Update** (opens Hallow Hub on this app and starts
+  the update - Android still asks when it needs to) and **Later** (24 hours; a newer version shows again). When this version is too old
+  to work with your PC apps it says so, and Later lasts an hour at most. Only on the five tabs - never over History or Settings.
+- **Settings > Updates > Tell me when an update is ready** (on). It's kept in its own small preferences file, so 1.1's settings load
+  as they were.
+- It asks only the real Hallow Hub (`com.hallow.hub` signed with Hub's certificate), when the app opens and at most every 6 hours while
+  it stays open - no new permission. Without Hub, or with Hub 1.2 or older, nothing shows and nothing changes.
+- The shared file `app/src/main/java/com/hallow/hubupdate/HubUpdate.kt` is Hallow Hub for Android's reference copy, unchanged;
+  `HubUpdateTest` checks it matches Hub's when Hub's repo is next to this one.
+
 ## What's new in 1.1
 The phone side of Hallow Calculator 1.2 for the PC - the same rules (docs/ENGINE.md sections 3-11) and the same shared test cases:
 - **History**: search it (it also finds `1,450` when you type `1450`), pin lines to the top (pins don't count toward the 200 and stay

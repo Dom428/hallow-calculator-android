@@ -23,6 +23,9 @@ import com.hallow.calculator.ui.GraphScreen
 import com.hallow.calculator.ui.HallowTheme
 import com.hallow.calculator.ui.HistoryScreen
 import com.hallow.calculator.ui.Model
+import com.hallow.calculator.ui.P
+import com.hallow.calculator.ui.hubLook
+import com.hallow.hubupdate.HubUpdatePrompt
 import com.hallow.calculator.ui.Root
 import com.hallow.calculator.ui.SettingsScreen
 import com.hallow.calculator.ui.Shell
@@ -58,6 +61,8 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    // 1.2: "Hallow Calculator 1.3 is ready" from Hallow Hub - on the five tabs only, never over History or Settings
+                    HubUpdatePrompt("Hallow Calculator", hubLook(P), allowed = m.page == null)
                 }
             }
         }
