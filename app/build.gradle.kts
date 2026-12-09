@@ -27,8 +27,8 @@ android {
         applicationId = "com.hallow.calculator"
         minSdk = 28
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     signingConfigs {
@@ -79,6 +79,9 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    // 1.3: installs the app's baseline profile (src/main/baseline-prof.txt) so Android compiles the startup code ahead of time after
+    // every install or update - already in the build through Compose, named here so it stays
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }

@@ -1,4 +1,8 @@
-HALLOW CALCULATOR FOR ANDROID 1.2 - a calculator that works the same as Hallow Calculator on your PC
+HALLOW CALCULATOR FOR ANDROID 1.3 - a calculator that works the same as Hallow Calculator on your PC
+
+NEW IN 1.3
+- FASTER: Android prepares the app's code when it installs or updates it, so the first sums after an update aren't slow, and with
+  currency on the answer under the line no longer reads the rates file again on every key.
 
 NEW IN 1.2
 - TELLS YOU WHEN AN UPDATE IS READY: with Hallow Hub for Android 1.3 on the phone, the calculator says when your PC has a newer version -
@@ -29,7 +33,7 @@ NEEDS
 - Android 9 or newer
 
 HOW TO INSTALL
-Install it from Hallow Hub on the phone (Hallow Remote on your PC publishes it in Hub's app catalog), or copy HallowCalculator-1.2.apk
+Install it from Hallow Hub on the phone (Hallow Remote on your PC publishes it in Hub's app catalog), or copy HallowCalculator-1.3.apk
 onto the phone and open it.
 
 PRIVACY

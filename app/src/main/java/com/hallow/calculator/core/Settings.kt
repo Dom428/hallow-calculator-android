@@ -54,7 +54,9 @@ class Settings(private val kv: Kv) {
     var ratesXml: String? get() = kv.str("ratesXml"); set(v) = kv.put("ratesXml", v)
     var ratesFetched: Long? get() = kv.long("ratesFetched"); set(v) = kv.put("ratesFetched", v)
     var ratesError: String? get() = kv.str("ratesError"); set(v) = kv.put("ratesError", v)
-    fun rates(): Rates? = if (!currency) null else if (ratesSource == "mine") myRates() else ratesXml?.let { Rates.parse(it) }
+    fun rates(): Rates? = if (!currency) null else if (ratesSource == "mine") myRates() else ratesXml?.let { xml -> ecbFrom.takeIf { it === xml || it == xml }?.let { ecb } ?: Rates.parse(xml).also { ecb = it; ecbFrom = xml } }
+    // 1.3: the ECB file is parsed once and kept until it changes (the answer under the line asked for it again on every key press)
+    private var ecbFrom: String? = null; private var ecb: Rates? = null
     /** at most once per calendar day (the phone's own day), and only with the ECB as the source */
     fun ratesDue(now: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Boolean = currency && ratesSource == "ecb" && (ratesTried == null || day(ratesTried!!, zone) != day(now, zone))
     private fun day(ms: Long, zone: java.time.ZoneId) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()

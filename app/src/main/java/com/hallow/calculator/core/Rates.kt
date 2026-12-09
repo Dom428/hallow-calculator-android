@@ -60,7 +60,9 @@ class Rates(val date: String, perEuro: Map<String, BigDecimal>, val base: String
         fun show(v: BigDecimal, code: String) = v.setScale(2, RoundingMode.HALF_UP).toPlainString().let { if (it == "-0.00") "0.00" else it } + " " + code.trim().uppercase()
 
         private val cube = Regex("""<Cube\b([^>]*)>""")
-        private fun attr(a: String, name: String) = Regex("""\b$name\s*=\s*['"]([^'"]*)['"]""").find(a)?.groupValues?.get(1)?.trim()
+        // 1.3: the three attribute patterns compiled once, not three times per line of the file
+        private val attrs = listOf("time", "currency", "rate").associateWith { Regex("""\b$it\s*=\s*['"]([^'"]*)['"]""") }
+        private fun attr(a: String, name: String) = attrs.getValue(name).find(a)?.groupValues?.get(1)?.trim()
         private val day = Regex("""^\d{4}-\d{2}-\d{2}$""")
 
         /** the ECB file -> rates, or null when it isn't usable (an error page, a captive portal, a cut-off download) */

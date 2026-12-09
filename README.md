@@ -5,6 +5,12 @@ modes, natural-ish input ("12% of 84", "3h 20m + 45m", "5 km in miles"), a unit 
 gamer tools (sensitivity by game, DPI and cm/360; FPS and frame time; aspect ratio and render scale; stream bitrate), a Quick Settings tile,
 a mini calculator widget, a sens favourite widget and a Hallow Hub status provider.
 
+## What's new in 1.3
+- **Faster.** A **baseline profile** (`app/src/main/baseline-prof.txt`, through `androidx.profileinstaller`) lets Android compile the
+  app's code when it installs or updates it. With currency on, the ECB file is parsed once and kept until it changes (the answer under
+  the line parsed it again on every key press) and its patterns are compiled once. Everything full (the whole ECB table, 250 history
+  lines, 30 names; `SpeedTest`, JVM): a key press 0.41 → 0.17 ms; the rest (history search 0.05 ms, = 0.2 ms) was already quick.
+
 ## What's new in 1.2
 - **Tells you when an update is ready** (with **Hallow Hub for Android 1.3**): when your PC has a newer Hallow Calculator, a calm sheet at
   the bottom of the calculator says "Hallow Calculator 1.3 is ready", with the notes, **Update** (opens Hallow Hub on this app and starts
