@@ -5,6 +5,9 @@ modes, natural-ish input ("12% of 84", "3h 20m + 45m", "5 km in miles"), a unit 
 gamer tools (sensitivity by game, DPI and cm/360; FPS and frame time; aspect ratio and render scale; stream bitrate), a Quick Settings tile,
 a mini calculator widget, a sens favourite widget and a Hallow Hub status provider.
 
+## What's new in 1.4
+- Update notes arrive sooner: when Hallow Hub's list is out of date, the app asks Hub to check your PC and looks again a minute later, so "Hallow Calculator 1.4 is ready" shows while the app is still open, not the next time. It also asks Hub again whenever you come back to the app after 15 minutes. (shared file `com/hallow/hubupdate/HubUpdate.kt`, version 2: asks Hub every 15 minutes at most, asks it to check the PC when its list is over an hour old, then asks again after 1 minute, up to 3 times.)
+
 ## What's new in 1.3
 - **Faster.** A **baseline profile** (`app/src/main/baseline-prof.txt`, through `androidx.profileinstaller`) lets Android compile the
   app's code when it installs or updates it. With currency on, the ECB file is parsed once and kept until it changes (the answer under
